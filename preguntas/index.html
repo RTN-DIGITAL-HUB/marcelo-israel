@@ -91,6 +91,7 @@ input::placeholder,textarea::placeholder{color:#8585a0}
 .link{color:var(--li);text-underline-offset:4px;display:inline-block;padding:10px 0}
 .skip{padding:10px 0;font-size:15.5px}
 .btn{text-align:center;text-decoration:none}
+#resp:not([hidden]){display:flex;flex-direction:column;gap:10px;margin-top:12px}#resp .ghost{text-align:center;text-decoration:none;color:var(--tx)}
 .sum{margin:4px 0 12px}
 .sum div{border-top:1px solid var(--bd);padding:13px 0}
 .sum dt{display:flex;justify-content:space-between;align-items:center;font-weight:600}
@@ -119,8 +120,10 @@ input::placeholder,textarea::placeholder{color:#8585a0}
 <script>
 {
 /* Preguntas para el Dr. Marcelo Israel (28/12/2026). Cada respuesta destraba algo concreto de index.html.
-   No guarda ni envía nada a un servidor: al final arma un mensaje y el Dr. lo manda por WhatsApp al grupo con RTN.
-   El avance queda solo en su teléfono. */
+   endpoint: URL de la app web de respuestas/ (Apps Script): guarda en la planilla del cliente en Drive y avisa por mail.
+   Vacío = no envía nada: al final arma un mensaje y el Dr. lo manda por WhatsApp al grupo con RTN.
+   El avance queda en su teléfono y se borra al enviar. */
+const CFG={endpoint:'https://script.google.com/macros/s/AKfycbzn3IL0yc8MVVus-2btwyZ_D5H5KXew_nBVCVN3PhUA5L-pymqnR0TULlNExoxaXQfH/exec',cliente:'marcelo-israel'};
 const KEY='rtn-preguntas:marcelo-israel:1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -180,7 +183,7 @@ const Q=[
 ];
 const N=Q.length;
 let st={i:-1,a:{},luego:{},volver:false};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.a)st=Object.assign(st,s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&(s.a||s.listo))st=Object.assign(st,s)}catch(e){}
 st.i=Math.max(-1,Math.min(N,st.i|0));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const on=(q,f)=>!f.si||(()=>{const p=q.f.find(x=>x.k===f.si[0]);return (st.a[q.k]||{})[p.k]===p.o[f.si[1]]})();
@@ -197,26 +200,44 @@ const lines=q=>{if(st.luego[q.k])return [LUEGO];const a=st.a[q.k]||{};
   return q.f.filter(f=>on(q,f)&&(Array.isArray(a[f.k])?a[f.k].length:a[f.k])).flatMap(f=>Array.isArray(a[f.k])?a[f.k].map(x=>'- '+x):[(f.l&&q.f.length>1?f.l.replace(/ \(opcional\)/,'')+': ':'')+a[f.k]])};
 const msg=()=>'*Respuestas para mi landing · Dr. Marcelo Israel*\n\n'+Q.map((q,i)=>`*${i+1}. ${q.tag}*\n${lines(q).join('\n')||'Sin responder'}`).join('\n\n');
 
+/* manda a la planilla; ok solo si el script confirma que guardó. El mismo id en los reintentos evita filas repetidas */
+async function enviar(){
+  const texto=msg();if(!st.env||st.env.texto!==texto)st.env={texto,id:(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2,12))};save();
+  const body=JSON.stringify({cliente:CFG.cliente,id:st.env.id,texto,respuestas:{a:st.a,luego:st.luego}});
+  for(let k=0;k<2;k++){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+    try{const x=await(await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,signal:c.signal})).json();if(x.ok)return true;return false}catch(e){}finally{clearTimeout(t)}
+    if(!k)await new Promise(r=>setTimeout(r,1500))}
+  return false}
+
 function draw(back){
+  if(st.listo){
+    $('#bar').style.width='100%';
+    $('#main').innerHTML=`<section class="scr done"><div class="check" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg></div>
+      <h1 id="qt" tabindex="-1">Listo, Marcelo<span>nos llegaron</span></h1><p class="lead">Con esto terminamos tu landing. Lo que dejaste para la reunión lo vemos ahí.</p><button type="button" class="skip" id="otra">Responder de nuevo</button></section>`;
+    $('#otra').onclick=()=>{st={i:0,a:{},luego:{},volver:false};save();draw()};$('#qt').focus({preventScroll:true});scrollTo(0,0);return}
   const m=$('#main'),i=st.i,cl='scr'+(back?' back':'');
   $('#bar').style.width=(i<0?0:Math.round(Math.min(i+1,N)/N*100))+'%';
   if(i<0){
     m.innerHTML=`<section class="${cl}"><div class="tag">Dr. Marcelo Israel</div><h1>Tu landing está armada<span>faltan tus respuestas</span></h1>
       <p class="lead">Son ${N} preguntas, casi todas para tocar. Con esto filtramos mejor a quién te escribe y dejamos la página lista para publicar.</p>
-      <p class="hint">Tus respuestas se guardan en este teléfono mientras avanzás. Al final las mandás vos por WhatsApp.</p>
+      <p class="hint">${CFG.endpoint?'Al final tocás enviar y las recibe el equipo de RTN, que las guarda en una planilla interna. Mientras avanzás, quedan solo en este teléfono.':'Tus respuestas se guardan en este teléfono mientras avanzás. Al final las mandás vos por WhatsApp.'}</p>
       <p><a class="link" href="../">Ver primero el borrador de la página</a></p>
       <footer class="nav"><button class="btn" id="next">Empezar</button></footer></section>`;
     $('#next').onclick=()=>{st.i=0;save();draw()};return}
   if(i>=N){
+    const wa=c=>`<a class="${c}" id="send" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(msg())}">Enviar por WhatsApp</a>`;
     const f=Q.filter(q=>st.luego[q.k]||!lines(q).length).length;
-    m.innerHTML=`<section class="${cl}"><div class="tag">Último paso</div><h2 id="qt" tabindex="-1">Revisá y mandalo por WhatsApp</h2>
-      <p class="hint">Se abre WhatsApp con el mensaje escrito: elegí el grupo con RTN y tocá enviar.${f?` ${f===1?'Queda un tema':'Quedan '+f+' temas'} para la reunión.`:''}</p>
+    m.innerHTML=`<section class="${cl}"><div class="tag">Último paso</div><h2 id="qt" tabindex="-1">${CFG.endpoint?'Revisá y enviá':'Revisá y mandalo por WhatsApp'}</h2>
+      <p class="hint">${CFG.endpoint?'Si algo no está bien, tocá Cambiar.':'Se abre WhatsApp con el mensaje escrito: elegí el grupo con RTN y tocá enviar.'}${f?` ${f===1?'Queda un tema':'Quedan '+f+' temas'} para la reunión.`:''}</p>
       <dl class="sum">${Q.map((q,k)=>`<div><dt>${esc(q.tag)}<button type="button" data-e="${k}" aria-label="Cambiar ${esc(q.tag)}">Cambiar</button></dt><dd>${lines(q).map(esc).join('<br>')||'Sin responder'}</dd></div>`).join('')}</dl>
       <p class="err" id="err" role="status"></p>
-      <button type="button" class="ghost" id="copy">Copiar las respuestas</button>
-      <footer class="nav"><button class="ghost" id="prev" aria-label="Volver">←</button><a class="btn" id="send" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(msg())}">Enviar por WhatsApp</a></footer></section>`;
+      <div id="resp"${CFG.endpoint?' hidden':''}>${CFG.endpoint?wa('ghost'):''}<button type="button" class="ghost" id="copy">Copiar las respuestas</button></div>
+      <footer class="nav"><button class="ghost" id="prev" aria-label="Volver">←</button>${CFG.endpoint?'<button class="btn" id="post">Enviar respuestas</button>':wa('btn')}</footer></section>`;
     $$('[data-e]').forEach(b=>b.onclick=()=>{st.i=+b.dataset.e;st.volver=true;save();draw(true)});
     $('#prev').onclick=()=>{st.i=N-1;save();draw(true)};
+    const post=$('#post');if(post)post.onclick=async()=>{post.disabled=true;post.textContent='Enviando…';$('#err').textContent='';$$('[data-e],#prev').forEach(b=>b.disabled=true);
+      if(await enviar()){st={i:-1,a:{},luego:{},volver:false,listo:1};save();draw();return}
+      post.disabled=false;post.textContent='Probar de nuevo';$$('[data-e],#prev').forEach(b=>b.disabled=false);$('#resp').hidden=false;$('#err').textContent='No se pudo enviar. Tus respuestas siguen en este teléfono: probá de nuevo o mandalas por WhatsApp al grupo con RTN.';$('#err').scrollIntoView({block:'center'})};
     $('#send').onclick=()=>{$('#err').textContent='¿No se abrió WhatsApp? Copiá las respuestas y pegalas en el grupo.'};
     $('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(msg());ok=true}catch(e){const t=document.createElement('textarea');t.value=msg();document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(x){}t.remove()}$('#err').textContent=ok?'Copiado. Pegalo en el grupo de WhatsApp.':'No se pudo copiar. Usá el botón de WhatsApp.'};
     $('#qt').focus({preventScroll:true});scrollTo(0,0);return}
