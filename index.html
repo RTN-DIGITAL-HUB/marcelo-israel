@@ -120,6 +120,42 @@ input[aria-invalid=true]{border-color:#b3261e}
 .next li::before{content:counter(n);font-weight:700;color:var(--blue)}
 .qbody>*+.cta{margin-top:16px}
 
+/* versión guiada: un hilo de cinco etapas; cada respuesta trae su explicación antes de la pregunta siguiente */
+.hilo{display:grid;grid-template-columns:repeat(5,1fr);margin:12px 0 18px}
+.hilo li{position:relative;height:14px}
+.hilo li::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--line)}
+.hilo li:first-child::before{left:50%}.hilo li:last-child::before{right:50%}
+.hilo li::after{content:"";position:absolute;left:50%;top:0;width:14px;height:14px;margin-left:-7px;box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #8fa3b8}
+.hilo .ok::before{background:var(--blue)}.hilo .ok::after{background:var(--blue);border-color:var(--blue)}
+.hilo .ya::before{background:linear-gradient(90deg,var(--blue) 50%,var(--line) 50%)}.hilo li:last-child.ya::before{background:var(--blue)}.hilo li:first-child.ya::before{background:var(--line)}
+.hilo .ya::after{border:4px solid var(--blue)}
+.qhead b{color:var(--ink)}
+.dev{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--line);font-size:16px}
+.dev .dt{font-size:20px;font-weight:700;line-height:1.28;color:var(--blue);text-wrap:balance}
+.dev p+p,.dev p+ul{margin-top:8px}
+.dev .ve{display:grid;gap:8px;margin-top:12px;color:var(--ink)}
+.dev .ve li{display:grid;grid-template-columns:20px 1fr;gap:10px;line-height:1.4}
+.dev .ve svg{width:20px;height:20px;color:var(--blue);margin-top:1px}
+.dev .tbd,.pdp .tbd{display:inline-block;font-size:13px;margin-top:10px}
+.esc{display:block;width:100%;height:auto;max-height:230px;border-radius:14px;background:linear-gradient(155deg,var(--night) 30%,var(--deep));margin-bottom:14px}
+.esc g{transition:opacity .45s}
+.esc .roja{transition:transform .8s ease-in-out;transform-origin:0 178px}
+.esc .pla{transition:opacity .8s .2s}
+.esc .rod,.esc .pla{opacity:0}
+.esc.p2 .roja{transform:scaleY(.48)}.esc.p2 .pla{opacity:1}.esc.p2 .gota{opacity:0}
+.esc.p3 .tubo{opacity:0}.esc.p3 .rod{opacity:1}
+.esc .haz{transform-origin:92px 106px;animation:haz 2.8s ease-in-out infinite alternate}
+@keyframes haz{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.pasos{display:flex;gap:8px;margin:14px 0 0}
+.pasos button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-weight:700;color:var(--blue);cursor:pointer}
+.pasos button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.quiz .ptx{min-height:104px}
+.quiz .cta.full{width:100%;margin-top:14px}
+.pdp{border:1.5px solid var(--blue);border-radius:14px;padding:15px 16px;margin-bottom:16px;font-size:15.5px}
+.pdp .dt{font-size:19px;font-weight:700;color:var(--blue)}
+.pdp dl{margin:10px 0 0;display:grid;gap:9px}
+.pdp dt{font-size:14px;color:var(--ink2)}.pdp dd{margin:1px 0 0;font-weight:500;color:var(--ink);line-height:1.4}
+
 /* cinta de datos */
 .facts{background:var(--pale)}
 .facts ul{display:grid;gap:0;padding-block:8px}
@@ -220,6 +256,11 @@ footer b{color:#fff}
     <div class="vid" id="vid"></div>
 <!-- solo:evaluacion -->
     <p class="sub">Atención <b>particular</b> con el Dr. Marcelo Israel. Respondé cinco preguntas y te decimos si esta consulta es para vos.</p>
+<!-- /solo -->
+<template data-v="guiada">
+    <p class="sub">Contestá cinco preguntas. Con cada respuesta te explicamos algo sobre tu rodilla y, al final, te decimos si esta consulta es para vos. La atención es <b>particular</b>.</p>
+</template>
+<!-- solo:evaluacion,guiada -->
     <div class="quiz" id="calificar" aria-live="polite" data-clarity-mask="true"></div>
 <!-- /solo -->
 <template data-v="larga">
@@ -236,6 +277,7 @@ footer b{color:#fff}
   <li>Consultorio en <b>Virrey del Pino y Moldes</b>, Belgrano</li>
 </ul></div>
 
+<!-- solo:evaluacion,larga -->
 <section id="historia"><div class="wrap">
   <h2>Tal vez <em>te pasa</em></h2>
   <ul class="pains">
@@ -258,6 +300,7 @@ footer b{color:#fff}
   <p class="note">El plasma no es la respuesta para todas las rodillas. La indicación y los resultados dependen de cada paciente.</p>
 </div></section>
 
+<!-- /solo -->
 <section id="para_vos"><div class="wrap">
   <h2>¿Es <em>para vos?</em></h2>
   <div class="fit">
@@ -304,7 +347,7 @@ footer b{color:#fff}
 {
 /* ===== Configuración ===== */
 const CFG={
-  version:'evaluacion',                      // la cambia versiones.py: evaluacion (preguntas primero) o larga (video primero)
+  version:'evaluacion',                      // la cambia versiones.py: evaluacion (preguntas primero), larga (video primero) o guiada (cada respuesta trae su explicación)
   draft:true,                                // false para publicar: saca la barra y las marcas punteadas (lo hace publicar_vercel.sh)
   revision:true,
   wa:'',
@@ -409,7 +452,7 @@ const Q=[
  {k:'lugar',t:'La consulta es presencial, en Virrey del Pino y Moldes, Belgrano, CABA. ¿Podés venir?',o:[['Sí, me queda bien'],['Vivo lejos, pero puedo viajar'],['No puedo ir hasta ahí']],wa:['sí','vivo lejos, pero puedo viajar'],
   no:{2:'Para saber si el plasma es una opción, el Dr. necesita revisar tu rodilla en persona. Si más adelante podés venir a CABA, escribinos por acá.'}},
  {k:'cuando',t:'¿Cuándo querés empezar?',o:[['Lo antes posible'],['En las próximas semanas'],['Solo estoy averiguando']],wa:['lo antes posible','en las próximas semanas'],
-  no:{2:`Está bien tomarse el tiempo. Más ${CFG.version==='larga'?'arriba':'abajo'} te contamos qué es el plasma y para quién es. Cuando quieras avanzar, volvé y coordinamos.`}},
+  no:{2:`Está bien tomarse el tiempo. ${{evaluacion:'Más abajo te contamos qué es el plasma y para quién es.',larga:'Más arriba te contamos qué es el plasma y para quién es.',guiada:'Ya viste cómo se hace el plasma, y más abajo tenés para quién es y las dudas más comunes.'}[CFG.version]} Cuando quieras avanzar, volvé y coordinamos.`}},
  conValor
  ?{k:'pago',valor:true,t:'¿Podés hacer esta inversión?',h:'El plasma se hace solo si el Dr. lo indica después de revisarte. Las obras sociales y prepagas no lo cubren.',o:[['Sí, puedo'],['Por ahora no']],wa:['vi los valores y puedo pagarlo de forma particular'],
    no:{1:'Preferimos que lo sepas antes de venir. Si más adelante querés avanzar, acá vamos a estar.'}}
@@ -420,7 +463,7 @@ const Q=[
 const st={i:0,a:{},fn:'',ln:'',exit:null,done:false,touched:false};
 /* prioridad: 1 = lo antes posible y puede pagar · 2 = próximas semanas y puede pagar · 3 = primero quiere el valor (no cuenta como conversión) */
 const prio=()=>!conValor&&st.a.pago===1?3:st.a.cuando===0?1:2;
-/* código que llega en el WhatsApp: versión (E evaluación, L larga) + variante del anuncio + prioridad.
+/* código que llega en el WhatsApp: versión (E evaluación, L larga, G guiada) + variante del anuncio + prioridad.
    Buscando «Código: L» o «Código: EG1» en WhatsApp se cuentan los contactos, sin CRM */
 const code=()=>CFG.version[0].toUpperCase()+(vkey==='general'?'G':vkey.toUpperCase())+prio();
 const says=k=>{const q=Q.find(x=>x.k===k);return q.wa[st.a[k]]};
@@ -440,6 +483,51 @@ const send=async()=>{
   }
   dl(ok?'lead_qualified':'lead_nurture',{prioridad:p});
 };
+/* ===== versión guiada =====
+   Un hilo: tu rodilla → qué te pasa → la consulta → el plasma → tu punto de partida. Las preguntas y los filtros son los mismos (Q).
+   Antes de cada pregunta va la explicación que corresponde a lo que la persona acaba de contestar.
+   Nada de esto es un diagnóstico. Los textos médicos los aprueba el Dr. */
+const G=CFG.version==='guiada'&&{
+  etapas:['Tu rodilla','Qué te pasa','La consulta','El plasma','Tu punto de partida'],
+  /* según la pregunta 2: qué significa para esa persona, y qué mira el Dr. */
+  caso:[
+    {t:'La artrosis de rodilla no siempre necesita cirugía.',p:'Dos personas con el mismo diagnóstico pueden necesitar tratamientos distintos. Depende del grado de artrosis, los síntomas, tu nivel de actividad y lo que necesitás.',mira:'El grado de artrosis, tus síntomas y tu nivel de actividad.'},
+    {t:'¿Parás, mejora, volvés a la actividad y te duele otra vez?',p:'Antes de probar otra cosa, conviene saber qué está pasando en tu rodilla. La idea no es solo aliviar el dolor, sino ayudarte a volver a moverte y a entrenar.',mira:'Cuál es la lesión, tus síntomas y a qué actividad querés volver.'},
+    {t:'Antes de decidir una cirugía, vale la pena entender tus opciones.',p:'El plasma no siempre la evita, y nadie te lo puede asegurar sin verte. En algunos casos es una alternativa y en otros no.',mira:'Tus estudios, tus síntomas y qué opciones hay para tu rodilla.'}],
+  pasos:[
+    ['Se toma una muestra de tu sangre','El plasma rico en plaquetas sale de tu propio cuerpo.'],
+    ['El Dr. prepara el plasma','Lo hace él mismo, en el consultorio. Ahí se concentran las plaquetas, que tienen los factores de crecimiento.'],
+    ['Lo aplica con guía de ecografía','Ve en tiempo real dónde está actuando, para llegar a la zona que hay que tratar. Después te da seguimiento.']],
+  duda:t=>CFG.draft?`<span class="tbd">${t}</span>`:'',
+  dev(n){const c=this.caso[st.a.situacion];
+    if(n===1)return `<div class="dev"><p class="dt">Estás en el lugar indicado: esta consulta es solo para rodilla.</p><p>Pero no todas duelen por lo mismo. Contanos un poco más de la tuya.</p></div>`;
+    if(n===2)return `<div class="dev"><p class="dt">${c.t}</p><p>${c.p}</p><p>Por eso el primer paso es que el Dr. te vea. En la consulta:</p><ul class="ve">${['Te escucha y revisa tu rodilla.','Te hace una ecografía ahí mismo.','Si hace falta, te pide otros estudios.'].map(x=>`<li>${SI}<span>${x}</span></li>`).join('')}</ul>${this.duda('Texto a confirmar con el Dr.')}</div>`;
+    if(n===3)return `<div class="dev"><p class="dt">El plasma no es la respuesta para todas las rodillas.</p><p>Si es una opción para la tuya, te lo dice el Dr. después de revisarte.${st.a.lugar===1?' Como venís de lejos, si ya tenés una radiografía o una resonancia, traela.':''}</p></div>`;
+    if(n===4)return `<div class="pdp"><p class="dt">Tu punto de partida</p><dl><div><dt>Lo que nos contaste</dt><dd>Te duele${st.a.zona===1?'n':''} ${says('zona')}. ${['Desgaste o artrosis, hace tiempo.','Una lesión.','Te hablaron de cirugía.'][st.a.situacion]}</dd></div><div><dt>Lo que va a mirar el Dr.</dt><dd>${c.mira}</dd></div><div><dt>Lo que vas a saber al salir</dt><dd>Si el plasma es una opción para vos, y por qué.</dd></div></dl><p class="fine">Es una orientación, no un diagnóstico.</p>${this.duda('Texto a confirmar con el Dr.')}</div>`;
+    return ''},
+  cabeza:(n,volver)=>`<div class="qhead"><span>${n<5?`${n+1} de 5 · <b>${G.etapas[n]}</b>`:'<b>Último paso</b>'}</span>${volver?'<button type="button" id="qBack">Volver</button>':''}</div><ol class="hilo" aria-hidden="true">${G.etapas.map((_,i)=>`<li class="${i<n?'ok':i===n?'ya':''}"></li>`).join('')}</ol>`,
+  /* ilustración: el tubo se separa en plasma (arriba) y glóbulos rojos (abajo); después, la rodilla con el haz del ecógrafo */
+  dibujo:`<svg class="esc" viewBox="0 0 320 200" role="img" aria-label="Ilustración de cómo se prepara y se aplica el plasma">
+    <g class="tubo"><path class="gota" d="M160 8c7 10 10 14 10 19a10 10 0 0 1-20 0c0-5 3-9 10-19z" fill="#d1493f"/>
+      <clipPath id="tb"><path d="M138 52h44v108a22 22 0 0 1-44 0z"/></clipPath>
+      <g clip-path="url(#tb)"><rect class="pla" x="138" y="78" width="44" height="104" fill="#f2c335"/><rect class="roja" x="138" y="78" width="44" height="104" fill="#b8322b"/></g>
+      <path d="M132 50h56M138 50v110a22 22 0 0 0 44 0V50" fill="none" stroke="#dcebf5" stroke-width="3" stroke-linecap="round"/></g>
+    <g class="rod"><path d="M104 0c2 40-10 60-10 106s12 60 10 94h112c-2-34 10-48 10-94S214 40 216 0z" fill="#fff" opacity=".1"/><g fill="#e9eff4"><path d="M136 0h48c-2 34 1 48 12 60 10 12 8 34-8 37-11 2-17-7-28-7s-17 9-28 7c-16-3-18-25-8-37 11-12 14-26 12-60z"/><path d="M118 112c14-6 28 0 42 0s28-6 42 0c8 5 4 17-4 23-12 10-14 26-14 65h-48c0-39-2-55-14-65-8-6-12-18-4-23z"/></g>
+      <path d="M124 104c12 5 24 1 36 1s24 4 36-1" fill="none" stroke="#7fa6bd" stroke-width="4" stroke-linecap="round"/>
+      <g class="haz" fill="none" stroke="#0fd0ff" stroke-width="2" stroke-linecap="round"><path d="M92 106 186 74M92 106l94 32"/><path d="M125 95a35 35 0 0 1 0 22M149 87a60 60 0 0 1 0 38M172 79a85 85 0 0 1 0 54" opacity=".8"/></g>
+      <rect x="54" y="92" width="38" height="28" rx="8" fill="#0fd0ff"/><path d="M54 106C34 106 40 150 10 152" fill="none" stroke="#0fd0ff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M262 66 178 103" stroke="#dcebf5" stroke-width="2.5" stroke-linecap="round"/><rect x="258" y="42" width="44" height="17" rx="4" fill="#f2c335" stroke="#dcebf5" stroke-width="2.5" transform="rotate(-24 258 66)"/>
+      <circle cx="176" cy="104" r="6" fill="#f2c335"/></g></svg>`,
+  plasma(k){const u=k===2;return this.cabeza(3,true)+`<div class="qbody"><p class="qt" id="qt" tabindex="-1">Mirá cómo se hace el plasma</p><p class="qh" style="margin-bottom:14px">Tres pasos, siempre después de la consulta y solo si el Dr. lo indica.</p>${this.dibujo}
+    <div class="ptx"><p><b id="pT"></b></p><p id="pP"></p></div><div class="pasos" role="group" aria-label="Pasos">${[0,1,2].map(i=>`<button type="button" data-p="${i}" aria-label="Paso ${i+1}">${i+1}</button>`).join('')}</div>
+    <button type="button" class="cta full" id="pGo"></button><button type="button" class="link" id="pSk">Ya lo conozco, seguir</button></div>`},
+  montar(){let k=0;const pon=i=>{k=i;$('.esc').setAttribute('class','esc p'+(i+1));$('#pT').textContent=this.pasos[i][0];$('#pP').textContent=this.pasos[i][1];
+      box.querySelectorAll('.pasos button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+      $('#pGo').textContent=i<2?`Ver el paso ${i+2}`:'Seguir con mi evaluación';$('#pSk').hidden=i===2};
+    const sigue=()=>{st.vio=true;dl('plasma_visto',{pasos:k+1});draw()};
+    box.querySelectorAll('.pasos button').forEach(b=>b.onclick=()=>pon(+b.dataset.p));
+    $('#pGo').onclick=()=>k<2?pon(k+1):sigue();$('#pSk').onclick=sigue;pon(0)}
+};
 const box=$('#calificar');let formSeen=false;
 const draw=()=>{
   const n=st.i,q=Q[n];let h;
@@ -449,11 +537,12 @@ const draw=()=>{
     <p class="qh" id="retry">${CFG.revision?'Versión de revisión: en la página publicada se abre WhatsApp con este mensaje.':'¿No se abrió WhatsApp? Tocá el botón.'}</p>
     <div class="bubble">${esc(msg())}</div>
     <a class="cta wa" id="qWa" href="${esc(waUrl())}" rel="noopener">${WAI}Enviar por WhatsApp</a>
-    <ol class="next"><li>El Dr. te responde por WhatsApp${prio()===3?' con el valor':''} y coordinan día y horario.</li><li>Venís a la consulta, en Virrey del Pino 2686, 8.º B.</li><li>El Dr. revisa tu rodilla y te dice si el plasma es una opción para vos.</li></ol>
+    <ol class="next"><li>El Dr. te responde por WhatsApp${prio()===3?' con el valor':''} y coordinan día y horario.</li><li>Venís a la consulta, en Virrey del Pino 2686, 8.º B.${G?' Si ya tenés una radiografía o una resonancia, traela.':''}</li><li>El Dr. revisa tu rodilla y te dice si el plasma es una opción para vos.</li></ol>
     <button type="button" class="link" id="qReset">Empezar de nuevo</button></div>`;
+  else if(G&&n===3&&!st.vio)h=G.plasma();
   else{
-    h=`<div class="qhead"><span>${q?`Pregunta ${n+1} de ${Q.length}`:'Último paso'}</span>${n?'<button type="button" id="qBack">Volver</button>':''}</div><div class="prog"><i style="width:${Math.round((n+1)/(Q.length+1)*100)}%"></i></div><div class="qbody">`;
-    if(q)h+=`${q.valor?valor():''}<p class="qt" id="qt" tabindex="-1">${q.t}</p>${q.h?`<p class="qh">${q.h}</p>`:''}<div class="opts" role="group" aria-labelledby="qt">${q.o.map((x,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="${st.a[q.k]===i}"><span>${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</span></button>`).join('')}</div>`;
+    h=G?G.cabeza(n,n>0)+'<div class="qbody">':`<div class="qhead"><span>${q?`Pregunta ${n+1} de ${Q.length}`:'Último paso'}</span>${n?'<button type="button" id="qBack">Volver</button>':''}</div><div class="prog"><i style="width:${Math.round((n+1)/(Q.length+1)*100)}%"></i></div><div class="qbody">`;
+    if(q)h+=`${G?G.dev(n):''}${q.valor?valor():''}<p class="qt" id="qt" tabindex="-1">${q.t}</p>${q.h?`<p class="qh">${q.h}</p>`:''}<div class="opts" role="group" aria-labelledby="qt">${q.o.map((x,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="${st.a[q.k]===i}"><span>${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</span></button>`).join('')}</div>`;
     else h+=`<p class="qt" id="qt" tabindex="-1">Esta consulta es para vos. ¿Cómo te llamás?</p><p class="qh">Al tocar el botón se abre WhatsApp con tus respuestas listas para enviar.</p>
       <form id="qForm" novalidate><div class="row2"><div><label for="fn">Nombre</label><input id="fn" autocomplete="given-name" autocapitalize="words" value="${esc(st.fn)}"></div><div><label for="ln">Apellido</label><input id="ln" autocomplete="family-name" autocapitalize="words" value="${esc(st.ln)}"></div></div>
       <div class="err" id="qErr" role="alert"></div><button class="cta wa" type="submit">${WAI}Enviar por WhatsApp</button>
@@ -462,6 +551,7 @@ const draw=()=>{
   }
   box.innerHTML=h;
   if(st.touched){$('#qt').focus({preventScroll:true});const r=box.getBoundingClientRect();if(r.top<54||r.top>innerHeight*.45)box.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'})}
+  if(G){if($('.esc'))G.montar();if(st.touched)$('#sticky a').textContent='Seguir con mi evaluación'}
   box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     if(!st.touched){st.touched=true;dl('quiz_start')}
     const i=+b.dataset.i;st.a[q.k]=i;box.querySelectorAll('.opt').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.disabled=true});
@@ -469,7 +559,7 @@ const draw=()=>{
     setTimeout(()=>{if(q.no&&i in q.no){st.exit=q.no[i];dl('quiz_exit',{motivo:q.k})}else st.i++;draw()},calm?0:200)});
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   on('#qBack',()=>{st.i--;draw()});on('#qUndo',()=>{st.exit=null;draw()});
-  on('#qReset',()=>{Object.assign(st,{i:0,a:{},done:false,exit:null});draw()});
+  on('#qReset',()=>{Object.assign(st,{i:0,a:{},done:false,exit:null,vio:false});draw()});
   on('#qWa',e=>{if(CFG.revision){e.preventDefault();$('#retry').textContent='Versión de revisión: acá se abriría WhatsApp. No se envía nada.'}else dl('contact_whatsapp',{prioridad:prio()})});
   const f=$('#qForm');if(!f)return;
   if(!formSeen){formSeen=true;dl('form_view')}
