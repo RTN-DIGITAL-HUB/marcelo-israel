@@ -385,6 +385,7 @@ const META={quiz_start:'MI_Inicio',form_view:'MI_UltimoPaso',quiz_exit:'MI_Cierr
 const ya=new Set(),oyo=new Set();
 const dl=(ev,p={})=>{dataLayer.push(Object.assign({event:ev,landing:CFG.version,variante:vkey},p));
   let n=META[ev];
+  if(ev==='quiz_exit'&&p.motivo==='cuando')n='MI_MasAdelante'; // solo averigua: es para volver a hablarle, no un descarte
   if(ev==='seccion_vista'&&p.seccion==='para_vos')n='MI_Recorrido';
   if(ev==='video_sonido'||(ev==='video_progress'&&p.video_pct===50)){oyo.add(ev);if(oyo.size===2)n='MI_Video50'}
   try{if(n&&!ya.has(n)&&window.fbq){ya.add(n);fbq('trackCustom',n)}}catch(e){}
