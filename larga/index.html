@@ -82,6 +82,14 @@ h1{font-size:clamp(29px,8.1vw,54px)}
 .go .cta{width:100%}
 .eval .quiz{margin-top:26px;max-width:680px}
 
+/* segundo video: la caja guarda el lugar mientras el video está abierto en grande */
+.igual .wrap{display:grid;gap:26px}
+.vbox{height:min(56dvh,460px);aspect-ratio:9/16;justify-self:center}
+.igual .vid{height:100%}
+.igual .vgo{font-size:16px;padding-bottom:48px}.igual .vgo i{width:52px;height:52px}
+.igual .vid.open{height:min(82dvh,160vw)}
+#plasma+.igual{padding-top:0;background:var(--deep)}
+
 /* cuestionario */
 .quiz{grid-column:1/-1;background:#fff;color:var(--ink);border-radius:18px;padding:18px 18px 20px;box-shadow:0 24px 60px -24px #000c;scroll-margin-top:calc(var(--hdr) + 10px)}
 .quiz p{color:var(--ink2)}
@@ -235,6 +243,8 @@ footer b{color:#fff}
   h1{max-width:20ch}.sub{max-width:52ch;font-size:18px}
   .quiz{padding:24px 28px 28px;margin-top:8px}
   .vsnd{display:grid}
+  .igual .vsnd{display:none}.igual .on .vsnd{display:grid}
+  .igual .wrap{grid-template-columns:300px minmax(0,1fr);gap:64px;align-items:center}.vbox{height:auto;width:300px}
   .sticky{display:none}
   footer{padding-bottom:44px}
 }
@@ -286,6 +296,15 @@ footer b{color:#fff}
     <li><h3>La aplicación, con ecografía</h3><p>La hace él, viendo en tiempo real dónde está actuando, para llegar a la zona que hay que tratar. Después te da seguimiento.</p></li>
   </ol>
   <p class="note">El plasma no es la respuesta para todas las rodillas. La indicación y los resultados dependen de cada paciente.</p>
+</div></section>
+
+<section class="dark igual" id="plasma_video"><div class="wrap">
+  <div class="vbox"><div class="vid" id="vid2"></div></div>
+  <div>
+    <h2>No todo plasma <em>es igual</em></h2>
+    <p class="lead">En algunos pacientes da resultados y en otros no. Una de las razones es la concentración de plaquetas, que cambia según cómo se prepara: la centrífuga, la velocidad y si se centrifuga una o dos veces.</p>
+    <p class="lead">El Dr. busca <b>poco volumen con muchas plaquetas</b>, y prepara el plasma él mismo, en el consultorio.</p>
+  </div>
 </div></section>
 
 <section id="para_vos"><div class="wrap">
@@ -343,16 +362,18 @@ const CFG={
      Con estos datos vacíos no se muestra ningún valor y la última pregunta cambia sola */
   valor:{consulta:'$80.000',plasma:'$360.000',pago:'Transferencia o efectivo, sin cuotas'},
   valorDuda:'Falta confirmar con el Dr. si los $360.000 son por aplicación.', // solo se ve en el borrador. Vaciarlo al confirmar
-  video:{src:'../media/dr.mp4',poster:'../media/dr.jpg'}, // Reel 2 de septiembre, aprobado por el Dr. el 30/9
+  video:{src:'../media/rodilla.mp4',poster:'../media/rodilla.jpg'}, // reel del 22/4, lo mandó el Dr. el 30/12: rodilla, plasma y ecografía
+  videoCirugia:{src:'../media/dr.mp4',poster:'../media/dr.jpg'}, // Reel 2 de septiembre, aprobado el 30/9: «no siempre necesita cirugía». Va en ?v=a y ?v=c
+  videoPlasma:{src:'../media/plasma.mp4',poster:'../media/plasma.jpg'}, // reel del 22/5, lo mandó el Dr. el 30/12: no todo plasma es igual
   ig:'https://www.instagram.com/dr.marcelo.israel/'
 };
 /* Variantes por anuncio, con códigos NEUTROS (Meta lee la URL: nada de tratamientos ni zonas del cuerpo).
    ?v=a desgaste y artrosis · ?v=b deporte · ?v=c le hablaron de cirugía · sin parámetro = general */
 const VAR={
   general:{pre:'Plasma rico en plaquetas para rodilla',h:'¿Te duele la rodilla *hace meses?* Veamos si el plasma es una opción para vos'},
-  a:{pre:'Artrosis y desgaste de rodilla',h:'La artrosis de rodilla *no siempre* necesita cirugía'},
+  a:{pre:'Artrosis y desgaste de rodilla',h:'La artrosis de rodilla *no siempre* necesita cirugía',video:CFG.videoCirugia},
   b:{pre:'Rodilla y deporte',h:'¿La rodilla *no te deja* entrenar como antes?'},
-  c:{pre:'Antes de una cirugía de rodilla',h:'¿Te hablaron de operarte? *Conocé tus opciones* antes de decidir'}
+  c:{pre:'Antes de una cirugía de rodilla',h:'¿Te hablaron de operarte? *Conocé tus opciones* antes de decidir',video:CFG.videoCirugia}
 };
 const conValor=!!(CFG.valor.consulta||CFG.valor.plasma);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -395,21 +416,28 @@ try{clarity('set','landing',CFG.version);clarity('set','variante',vkey)}catch(e)
   if(e.isIntersecting)wait.set(id,setTimeout(()=>{seen.add(id);dl('seccion_vista',{seccion:id})},700));else clearTimeout(wait.get(id))}),{rootMargin:'-45% 0px -50% 0px'});
  $$('main>section[id]').forEach(s=>io.observe(s))}
 
-/* ===== video: arranca mudo; en el celular se abre grande al tocarlo ===== */
-{const box=$('#vid'),v=document.createElement('video');
- Object.assign(v,{src:CFG.video.src,poster:CFG.video.poster,muted:true,autoplay:!calm,loop:true,playsInline:true,preload:'metadata'});v.setAttribute('playsinline','');v.setAttribute('muted','');
+/* ===== videos: el principal arranca mudo; el del plasma se carga recién al tocarlo. En el celular se abren grandes ===== */
+{const bk=document.createElement('div');bk.className='vbk';document.body.append(bk);
+ const big=()=>matchMedia('(min-width:900px)').matches,todos=[];
  const ON='<svg class="svg" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',OFF='<svg class="svg" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
  const mk=(c,l,h)=>{const b=document.createElement('button');b.type='button';b.className=c;b.setAttribute('aria-label',l);b.innerHTML=h;return b};
- const go=mk('vgo','Ver el video del Dr. Marcelo Israel, con sonido','<i><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></i><span>Escuchá al Dr.</span>'),x=mk('vx','Cerrar el video','×'),snd=mk('vsnd','Activar el sonido',OFF),bar=document.createElement('i'),bk=document.createElement('div');
- bar.className='vbar';bk.className='vbk';document.body.append(bk);box.append(v,bar,go,snd,x);
- const big=()=>matchMedia('(min-width:900px)').matches;let heard=false;
- const sound=on=>{if(on&&!heard){heard=true;v.currentTime=0;v.loop=false;dl('video_sonido')}v.muted=!on;if(on)v.play().catch(()=>{});snd.innerHTML=on?ON:OFF;snd.setAttribute('aria-label',on?'Silenciar':'Activar el sonido')};
- const open=on=>{box.classList.toggle('open',on);bk.classList.toggle('on',on);sound(on);(on?x:go).focus({preventScroll:true})};
- go.onclick=()=>{if(big()){go.remove();sound(true);snd.focus({preventScroll:true})}else open(true)};
- x.onclick=bk.onclick=()=>open(false);snd.onclick=()=>{if(big())go.remove();sound(v.muted)};
- addEventListener('keydown',e=>{if(!box.classList.contains('open'))return;if(e.key==='Escape')open(false);if(e.key==='Tab'){e.preventDefault();(document.activeElement===x?snd:x).focus()}});
- addEventListener('resize',()=>{if(big()&&box.classList.contains('open'))open(false)});
- const sent=new Set();v.addEventListener('timeupdate',()=>{if(!v.duration)return;const p=v.currentTime/v.duration*100;bar.style.width=p+'%';for(const m of[25,50,75,95])if(heard&&p>=m&&!sent.has(m)){sent.add(m);dl('video_progress',{video_pct:m})}});
+ /* ev: prefijo de los eventos. Solo «video» (el principal) cuenta para MI_Video50 */
+ const video=(box,cfg,texto,etiqueta,ev,solo)=>{const v=document.createElement('video');
+  Object.assign(v,{poster:cfg.poster,muted:true,autoplay:solo&&!calm,loop:solo,playsInline:true,preload:solo?'metadata':'none',src:cfg.src});v.setAttribute('playsinline','');v.setAttribute('muted','');
+  const go=mk('vgo',etiqueta,`<i><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></i><span>${texto}</span>`),x=mk('vx','Cerrar el video','×'),snd=mk('vsnd','Activar el sonido',OFF),bar=document.createElement('i');
+  bar.className='vbar';box.append(v,bar,go,snd,x);let heard=false;
+  const sound=on=>{if(on){todos.forEach(o=>o!==yo&&o.callar());if(!heard){heard=true;v.currentTime=0;v.loop=false;dl(ev+'_sonido')}}v.muted=!on;if(on)v.play().catch(()=>{});snd.innerHTML=on?ON:OFF;snd.setAttribute('aria-label',on?'Silenciar':'Activar el sonido')};
+  const open=on=>{box.classList.toggle('open',on);bk.classList.toggle('on',on);sound(on);if(!on&&!solo)v.pause();(on?x:go).focus({preventScroll:true})};
+  const yo={open,abierto:()=>box.classList.contains('open'),callar(){if(!v.muted){sound(false);v.pause()}},x,snd};todos.push(yo);
+  go.onclick=()=>{if(big()){go.remove();box.classList.add('on');sound(true);snd.focus({preventScroll:true})}else open(true)};
+  x.onclick=()=>open(false);snd.onclick=()=>{if(big()){go.remove();box.classList.add('on')}sound(v.muted)};
+  const sent=new Set();v.addEventListener('timeupdate',()=>{if(!v.duration)return;const p=v.currentTime/v.duration*100;bar.style.width=p+'%';for(const m of[25,50,75,95])if(heard&&p>=m&&!sent.has(m)){sent.add(m);dl(ev+'_progress',{video_pct:m})}})};
+ video($('#vid'),V.video||CFG.video,'Escuchá al Dr.','Ver el video del Dr. Marcelo Israel, con sonido','video',true);
+ video($('#vid2'),CFG.videoPlasma,'Mirá la explicación','Ver el video del Dr. Marcelo Israel sobre el plasma, con sonido','video_plasma',false);
+ const abierto=()=>todos.find(o=>o.abierto());
+ bk.onclick=()=>{const o=abierto();if(o)o.open(false)};
+ addEventListener('keydown',e=>{const o=abierto();if(!o)return;if(e.key==='Escape')o.open(false);if(e.key==='Tab'){e.preventDefault();(document.activeElement===o.x?o.snd:o.x).focus()}});
+ addEventListener('resize',()=>{const o=abierto();if(o&&big())o.open(false)});
 }
 
 /* ===== listas ===== */
